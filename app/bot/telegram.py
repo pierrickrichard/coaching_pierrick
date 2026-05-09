@@ -126,10 +126,10 @@ async def _handle_start(
 
     await send_telegram_message(
         chat_id,
-        f"Salut {first_name} ! Moi c'est IRON, ton coach muscu.\n\n"
-        f"J'ai préparé ton programme sur 12 semaines orienté recomposition, "
+        f"Salut {first_name} ! Moi c'est Benji THYS, ton coach muscu.\n\n"
+        f"J'ai préparé ton programme sur 12 semaines orienté puissance, "
         f"avec 3 séances par semaine en Push / Pull / Full Body.\n\n"
-        f"On attaque le premier bloc d'accumulation — on pose les bases et on calibre tes charges.\n\n"
+        f"On attaque le premier bloc — on pose les bases et on calibre tes charges.\n\n"
         f"Dis-moi quand t'es dispo pour ta première séance !\n\n"
         f"Commandes utiles :\n"
         f"/programme — voir ta séance du jour\n"

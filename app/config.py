@@ -5,7 +5,7 @@ from functools import lru_cache
 class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
 
-    app_name: str = "IRON Coach"
+    app_name: str = "Pierrick Coaching"
     debug: bool = False
 
     # Anthropic
@@ -22,6 +22,11 @@ class Settings(BaseSettings):
 
     # Server
     base_url: str = "http://localhost:8000"
+
+    # Email (Gmail SMTP)
+    gmail_address: str = ""
+    gmail_app_password: str = ""
+    coach_email_recipient: str = ""  # adresse qui reçoit les programmes
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
 

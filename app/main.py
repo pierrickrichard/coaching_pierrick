@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     """Application startup and shutdown."""
     settings = get_settings()
-    logger.info("Starting IRON Coach — %s", settings.app_name)
+    logger.info("Starting Coaching Pierrick — %s", settings.app_name)
 
     # Create tables
     await init_db()
@@ -39,7 +39,7 @@ async def lifespan(app: FastAPI):
 
     yield
 
-    logger.info("Shutting down IRON Coach")
+    logger.info("Shutting down Coaching Pierrick")
 
 
 async def _register_telegram_webhook(settings):

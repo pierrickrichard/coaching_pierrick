@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     coach_email_recipient: str = ""  # adresse qui reçoit les programmes
     # Email (Resend)
     resend_api_key: str = ""
-    
+
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
 
 

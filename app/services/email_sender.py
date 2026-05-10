@@ -1,26 +1,20 @@
-"""Email service — sends the generated program via Gmail SMTP.
+"""Email service — sends the generated program via Resend HTTP API.
 
-Uses Gmail App Passwords (not regular password).
-To set up:
-1. Go to myaccount.google.com → Security → 2-Step Verification (enable it)
-2. Then go to App Passwords → create one for "Mail"
-3. Use that 16-char password as GMAIL_APP_PASSWORD in .env
+Uses Resend instead of SMTP to avoid cloud provider port blocking.
+Free tier: 100 emails/day — more than enough for a coaching app.
 """
 
 from __future__ import annotations
 
 import logging
-import smtplib
-from email.mime.text import MIMEText
-from email.mime.multipart import MIMEMultipart
+import httpx
 
 from app.config import get_settings
-from app.models.domain import Program, UserProfile, WeekPlan
+from app.models.domain import Program, UserProfile
 
 logger = logging.getLogger(__name__)
 
-GMAIL_SMTP_HOST = "smtp.gmail.com"
-GMAIL_SMTP_PORT = 587
+RESEND_API_URL = "https://api.resend.com/emails"
 
 
 def _format_program_html(profile: UserProfile, program: Program) -> str:
@@ -99,50 +93,16 @@ def _format_program_html(profile: UserProfile, program: Program) -> str:
     return "\n".join(html_parts)
 
 
-def _format_program_text(profile: UserProfile, program: Program) -> str:
-    """Format the program as plain text fallback."""
-
-    lines = [
-        f"PROGRAMME IRON COACH",
-        f"Athlète : {profile.name}",
-        f"Niveau : {profile.level.value}",
-        f"Objectif : {profile.goal.value}",
-        f"Fréquence : {profile.sessions_per_week} séances/semaine",
-        "",
-    ]
-
-    for week in program.weeks:
-        lines.append(f"{'='*50}")
-        lines.append(f"SEMAINE {week.week_number} — {week.meso_phase.value.upper()}")
-        lines.append(week.notes)
-        lines.append("")
-
-        for session in week.sessions:
-            lines.append(f"  Séance {session.label} — {session.name}")
-            for ex in session.exercises:
-                lines.append(
-                    f"    {ex.order + 1}. {ex.exercise_name} — "
-                    f"{ex.sets}x{ex.reps_min}-{ex.reps_max} @RPE{ex.rpe} "
-                    f"(repos {ex.rest_seconds}s)"
-                )
-            lines.append("")
-
-    return "\n".join(lines)
-
-
 async def send_program_email(
     profile: UserProfile,
     program: Program,
     recipient_email: str | None = None,
 ) -> bool:
-    """Send the full program to the specified email address.
-
-    Returns True if sent successfully, False otherwise.
-    """
+    """Send the full program via Resend HTTP API."""
     settings = get_settings()
 
-    if not settings.gmail_address or not settings.gmail_app_password:
-        logger.warning("Gmail credentials not configured — skipping email")
+    if not settings.resend_api_key:
+        logger.warning("Resend API key not configured — skipping email")
         return False
 
     to_email = recipient_email or settings.coach_email_recipient
@@ -150,26 +110,31 @@ async def send_program_email(
         logger.warning("No recipient email configured")
         return False
 
-    # Build email
-    msg = MIMEMultipart("alternative")
-    msg["Subject"] = f"Programme IRON Coach — {profile.name} — 12 semaines"
-    msg["From"] = f"Benji THYS Coach <{settings.gmail_address}>"
-    msg["To"] = to_email
-
-    text_body = _format_program_text(profile, program)
     html_body = _format_program_html(profile, program)
 
-    msg.attach(MIMEText(text_body, "plain"))
-    msg.attach(MIMEText(html_body, "html"))
-
     try:
-        with smtplib.SMTP(GMAIL_SMTP_HOST, GMAIL_SMTP_PORT) as server:
-            server.starttls()
-            server.login(settings.gmail_address, settings.gmail_app_password)
-            server.send_message(msg)
+        async with httpx.AsyncClient() as client:
+            response = await client.post(
+                RESEND_API_URL,
+                headers={
+                    "Authorization": f"Bearer {settings.resend_api_key}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "from": "IRON Coach <onboarding@resend.dev>",
+                    "to": [to_email],
+                    "subject": f"Programme IRON Coach — {profile.name} — 12 semaines",
+                    "html": html_body,
+                },
+                timeout=30.0,
+            )
 
-        logger.info("Program email sent to %s for user %s", to_email, profile.name)
-        return True
+        if response.status_code == 200:
+            logger.info("Program email sent to %s for user %s", to_email, profile.name)
+            return True
+        else:
+            logger.error("Resend API error %s: %s", response.status_code, response.text)
+            return False
 
     except Exception as e:
         logger.exception("Failed to send program email: %s", e)

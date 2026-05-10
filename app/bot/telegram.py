@@ -128,7 +128,7 @@ async def _handle_start(
 
     await send_telegram_message(
         chat_id,
-        f"Yo {first_name} ! Moi c'est Benji THYS, ton nouveau coach muscu. 💪\n\n"
+        f"Yo {first_name} ! Moi c'est Lilian, ton nouveau coach muscu. 💪\n\n"
         f"Avant de te construire un programme sur mesure, "
         f"j'ai besoin d'en savoir un peu plus sur toi.\n\n"
         f"Tu t'entraînes depuis combien de temps ? "
